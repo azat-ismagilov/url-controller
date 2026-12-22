@@ -18,6 +18,8 @@ import io.ktor.server.util.*
 import io.ktor.server.websocket.*
 import io.ktor.util.*
 import org.icpclive.admin.configureAdminRouting
+import org.icpclive.admin.mediaStagingDirectoryName
+import org.icpclive.admin.publicMediaUrl
 import org.icpclive.overlay.configureOverlayRouting
 import org.icpclive.utils.defaultJsonSettings
 import org.slf4j.event.Level
@@ -67,6 +69,7 @@ private fun Application.setupKtorPlugins() {
     install(CORS) {
         allowHeader(HttpHeaders.Authorization)
         allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.IfMatch)
         allowHeader("*")
         allowMethod(HttpMethod.Put)
         allowMethod(HttpMethod.Delete)
@@ -86,17 +89,20 @@ fun Application.module() {
         staticResources("/", "overlay")
         route("/media") {
             val dir = File("media")
+            val mediaRoot = dir.toPath().toAbsolutePath().normalize()
+            val staging = File(dir, mediaStagingDirectoryName)
             get("{${pathParameterName}...}") {
-                val relativePath =
-                    call.parameters.getAll(pathParameterName)?.joinToString(File.separator) ?: return@get
+                val relativePath = call.parameters.getAll(pathParameterName).orEmpty().joinToString(File.separator)
                 val file = dir.combineSafe(relativePath)
-                if (file.isDirectory) {
-                    call.respond(file.listFiles()?.map { "/${file.path}/${it.name}" } ?: emptyList())
+                val stagingPath = staging.canonicalFile.toPath()
+                when {
+                    file.canonicalFile.toPath().startsWith(stagingPath) -> call.respond(HttpStatusCode.NotFound)
+                    file.isDirectory -> call.respond(file.listFiles().orEmpty()
+                        .filterNot { it.canonicalFile.toPath().startsWith(stagingPath) }
+                        .map { publicMediaUrl(mediaRoot.relativize(it.toPath().toAbsolutePath().normalize())) })
+                    file.isFile -> call.respondFile(file)
+                    else -> call.respond(HttpStatusCode.NotFound)
                 }
-                if (file.isFile) {
-                    call.respondFile(file)
-                }
-                call.respond(HttpStatusCode.NotFound)
             }
         }
         singlePageApplication {
@@ -108,10 +114,10 @@ fun Application.module() {
             route("/overlay") { configureOverlayRouting() }
             if (config.authEnabled) {
                 authenticate("admin-auth") {
-                    route("/admin") { configureAdminRouting() }
+                    route("/admin") { configureAdminRouting(config.mediaAllowedOrigin) }
                 }
             } else {
-                route("/admin") { configureAdminRouting() }
+                route("/admin") { configureAdminRouting(config.mediaAllowedOrigin) }
             }
         }
     }

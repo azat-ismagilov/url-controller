@@ -35,9 +35,10 @@ const Body = () => {
         <Container maxWidth="xl">
             <Grid container p={4} columnSpacing={5} rowSpacing={2} >
                 <Grid item xs={12}>
-                    <Typography variant="h4">
-                            Control panel
-                    </Typography>
+                    <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
+                        <Typography variant="h4">Control panel</Typography>
+                        <Button href="/admin/media/" variant="outlined">Media</Button>
+                    </Stack>
                 </Grid>
                 <Grid item xs={12} sm={6}>
                     <ContentPresets />

@@ -12,7 +12,11 @@ import org.icpclive.data.ConnectionManager
 import org.icpclive.utils.defaultJsonSettings
 import kotlin.io.path.Path
 
-fun Route.configureAdminRouting() {
+fun Route.configureAdminRouting(mediaAllowedOrigin: String?) {
+    route("/media") {
+        configureMediaRouting(Path("media"), mediaAllowedOrigin)
+    }
+
     route("/client-presets") {
         configurePresetsRouting<ClientPreset>(Path("./client-presets.json"))
     }

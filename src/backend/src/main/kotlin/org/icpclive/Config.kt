@@ -2,7 +2,6 @@ package org.icpclive
 
 import io.ktor.server.application.*
 import io.ktor.server.config.*
-import java.nio.file.Path
 
 class Config(environment: ApplicationEnvironment) {
     private fun ApplicationConfig.stringOrNull(name: String) = propertyOrNull(name)?.getString()
@@ -14,6 +13,7 @@ class Config(environment: ApplicationEnvironment) {
     } else {
         null
     }
+    val mediaAllowedOrigin = environment.config.stringOrNull("media.allowedOrigin")
     val authPassword = if (authEnabled) {
         environment.config.string("auth.password")
     } else {
